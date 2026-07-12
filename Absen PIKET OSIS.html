@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OSIS Attendance App</title>
+    <!-- manifest untuk PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1e1b4b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <!-- Library Ekspor Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #eeebff;
+            --success: #10b981;
+            --success-light: #d1fae5;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --danger: #ef4444;
+            --danger-light: #fee2e2;
+            --dark: #0f172a;
+            --gray: #64748b;
+            --light-bg: #f8fafc;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .phone-mockup {
+            background: var(--light-bg);
+            width: 100%;
+            height: 100vh;
+            max-width: 430px;
+            max-height: 932px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 450px) {
+            .phone-mockup {
+                border-radius: 40px;
+                border: 12px solid var(--dark);
+                height: 88vh;
+            }
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%);
+            color: white;
+            padding: 25px 20px 20px 20px;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.15);
+        }
+
+        .app-title-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .app-title-bar h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .btn-download-top {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            transition: all 0.2s;
+        }
+
+        .btn-download-top:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+        }
+
+        .custom-select-wrapper, .custom-date-wrapper {
+            flex: 1;
+            position: relative;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-bar i {
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        .filter-control {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 600;
+            width: 100%;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .filter-control option {
+            color: var(--dark);
+        }
+
+        .form-date-input {
+            color-scheme: dark;
+        }
+
+        .app-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            padding-bottom: 30px;
+        }
+
+        .siswa-card {
+            background: white;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+            border: 1px solid #f1f5f9;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+        }
+
+        .card-header-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .siswa-badge-number {
+            background: var(--primary-light);
+            color: var(--primary);
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .input-mobile-nama {
+            flex: 1;
+            border: none;
+            border-bottom: 1.5px solid #e2e8f0;
+            padding: 4px 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--dark);
+            outline: none;
+        }
+
+        /* Area Keterangan di bawah Nama */
+        .status-info-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-top: -6px;
+            margin-left: 36px; /* Selaras di bawah input nama */
+        }
+
+        .ceklis-status-icon {
+            color: var(--success);
+            display: none; /* Muncul jika ttd ada */
+        }
+
+        .text-keterangan-siswa {
+            color: var(--gray);
+        }
+
+        .status-segmented-container {
+            display: flex;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+            justify-content: space-between;
+        }
+
+        .status-segmented-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        .status-segmented-item input[type="radio"] {
+            display: none;
+        }
+
+        .status-segmented-item label {
+            display: block;
+            padding: 8px 0;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--gray);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .status-segmented-item input[value="H"]:checked + label { background: var(--success); color: white; }
+        .status-segmented-item input[value="S"]:checked + label { background: var(--primary); color: white; }
+        .status-segmented-item input[value="I"]:checked + label { background: var(--warning); color: white; }
+        .status-segmented-item input[value="A"]:checked + label { background: var(--danger); color: white; }
+
+        .signature-mobile-section {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fafafa;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px dashed #cbd5e1;
+        }
+
+        .mobile-canvas {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            touch-action: none;
+        }
+
+        .btn-reset-mobile-pad {
+            background: #f1f5f9;
+            border: none;
+            color: var(--danger);
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border-radius: 6px;
+        }
+
+        .rekap-card-item {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 5px solid var(--primary);
+        }
+
+        .rekap-nama-siswa {
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 10px;
+        }
+
+        .rekap-grid-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+
+        .stat-box {
+            padding: 6px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .stat-box span {
+            display: block;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .sb-h { background: var(--success-light); color: var(--success); }
+        .sb-s { background: var(--primary-light); color: var(--primary); }
+        .sb-i { background: var(--warning-light); color: var(--warning); }
+        .sb-a { background: var(--danger-light); color: var(--danger); }
+    </style>
+</head>
+<body>
+
+<div class="phone-mockup">
+    <div class="app-header">
+        <div class="app-title-bar">
+            <h1><i class="fa-solid fa-id-card-clip"></i> Absensi OSIS</h1>
+            <button class="btn-download-top" onclick="prosesUnduhExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+        </div>
+        
+        <div class="filter-bar">
+            <div class="custom-select-wrapper">
+                <i class="fa-solid fa-bars"></i>
+                <select id="modeMenu" class="filter-control" onchange="sinkronisasiTampilan()">
+                    <option value="isi">Input Kehadiran</option>
+                    <option value="rekap">Rekap Akhir</option>
+                </select>
+            </div>
+            
+            <div class="custom-date-wrapper" id="boxKalender">
+                <i class="fa-solid fa-calendar-day"></i>
+                <input type="date" id="inputTanggal" class="filter-control form-date-input" onchange="sinkronisasiTampilan()">
+            </div>
+        </div>
+    </div>
+
+    <div class="app-content" id="kontenUtama"></div>
+</div>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js')
+        .then(() => console.log("Service Worker Berhasil Didaftarkan"))
+        .catch(err => console.log("Gagal daftar Service Worker", err));
+    }
+
+    const JUMLAH_BARIS = 10;
+    let localDatabase = JSON.parse(localStorage.getItem('dbAbsensiOsisSmartphone'));
+
+    if (!localDatabase) {
+        localDatabase = {
+            namaSiswa: Array(JUMLAH_BARIS).fill("").map((_, i) => `Nama Anggota ${i + 1}`),
+            absensiHari: {}, 
+            ttdHari: {}
+        };
+    }
+
+    function dapatkanHariSenin() {
+        let t = new Date();
+        let s = t.getDay();
+        let selisih = t.getDate() - s + (s === 0 ? -6 : 1);
+        return new Date(t.setDate(selisih)).toISOString().split('T')[0];
+    }
+    document.getElementById('inputTanggal').value = dapatkanHariSenin();
+
+    function ubahTeksLabelStatus(idx, kodeStatus) {
+        const labelMap = { 'H': 'HADIR', 'S': 'SAKIT', 'I': 'IZIN', 'A': 'ALPA' };
+        const elKet = document.getElementById(`ket_${idx}`);
+        if(elKet) {
+            elKet.innerText = labelMap[kodeStatus] || 'HADIR';
+        }
+    }
+
+    function sinkronisasiTampilan() {
+        const menu = document.getElementById('modeMenu').value;
+        const wadahKonten = document.getElementById('kontenUtama');
+        const boxKalender = document.getElementById('boxKalender');
+
+        if (menu === "rekap") {
+            boxKalender.style.display = "none";
+            let html = "";
+            for (let i = 0; i < JUMLAH_BARIS; i++) {
+                let hitung = { H: 0, S: 0, I: 0, A: 0 };
+                Object.values(localDatabase.absensiHari).forEach(hari => {
+                    if (hitung[hari[i]] !== undefined) hitung[hari[i]]++;
+                });
+                html += `
+                <div class="rekap-card-item">
+                    <div class="rekap-nama-siswa">${localDatabase.namaSiswa[i]}</div>
+                    <div class="rekap-grid-stats">
+                        <div class="stat-box sb-h">Hadir<span>${hitung.H}</span></div>
+                        <div class="stat-box sb-s">Sakit<span>${hitung.S}</span></div>
+                        <div class="stat-box sb-i">Izin<span>${hitung.I}</span></div>
+                        <div class="stat-box sb-a">Alpa<span>${hitung.A}</span></div>
+                    </div>
+                </div>`;
+            }
+            wadahKonten.innerHTML = html;
+        } else {
+            boxKalender.style.display = "flex";
+            const tanggal = document.getElementById('inputTanggal').value;
+
+            if (!localDatabase.absensiHari[tanggal]) {
+                localDatabase.absensiHari[tanggal] = Array(JUMLAH_BARIS).fill("H");
+                localDatabase.ttdHari[tanggal] = Array(JUMLAH_BARIS).fill("");
+            }
+
+            let html = "";
+            for (let i = 0; i < JUMLAH_BARIS; i++) {
+                let status = localDatabase.absensiHari[tanggal][i];
+                let teksAwalStatus = status==='H'?'HADIR':status==='S'?'SAKIT':status==='I'?'IZIN':'ALPA';
+                
+                html += `
+                <div class="siswa-card">
+                    <div class="card-header-info">
+                        <div class="siswa-badge-number">${i + 1}</div>
+                        <input type="text" class="input-mobile-nama" value="${localDatabase.namaSiswa[i]}" onchange="simpanNama(${i}, this.value)">
+                    </div>
+                    
+                    <!-- POSISI KETERANGAN & CEKLIS DI BAWAH NAMA -->
+                    <div class="status-info-row">
+                        <i class="fa-solid fa-circle-check ceklis-status-icon" id="ceklis_${i}"></i>
+                        <span class="text-keterangan-siswa" id="ket_${i}">${teksAwalStatus}</span>
+                    </div>
+                    
+                    <div class="status-segmented-container">
+                        <div class="status-segmented-item">
+                            <input type="radio" id="h_${i}" name="status_${i}" value="H" ${status==='H'?'checked':''} onchange="simpanAbsen(${i}, 'H')">
+                            <label for="h_${i}">H</label>
+                        </div>
+                        <div class="status-segmented-item">
+                            <input type="radio" id="s_${i}" name="status_${i}" value="S" ${status==='S'?'checked':''} onchange="simpanAbsen(${i}, 'S')">
+                            <label for="s_${i}">S</label>
+                        </div>
+                        <div class="status-segmented-item">
+                            <input type="radio" id="i_${i}" name="status_${i}" value="I" ${status==='I'?'checked':''} onchange="simpanAbsen(${i}, 'I')">
+                            <label for="i_${i}">I</label>
+                        </div>
+                        <div class="status-segmented-item">
+                            <input type="radio" id="a_${i}" name="status_${i}" value="A" ${status==='A'?'checked':''} onchange="simpanAbsen(${i}, 'A')">
+                            <label for="a_${i}">A</label>
+                        </div>
+                    </div>
+
+                    <div class="signature-mobile-section">
+                        <canvas id="canvas_${i}" class="mobile-canvas" width="180" height="55"></canvas>
+                        <button class="btn-reset-mobile-pad" onclick="resetTtd(${i})"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+                    </div>
+                </div>`;
+            }
+            wadahKonten.innerHTML = html;
+
+            for (let i = 0; i < JUMLAH_BARIS; i++) {
+                aktifkanFiturCoretTtd(i, tanggal);
+            }
+        }
+    }
+
+    function aktifkanFiturCoretTtd(idx, tgl) {
+        const kanvas = document.getElementById(`canvas_${idx}`);
+        const ctx = kanvas.getContext("2d");
+        const ceklisIcon = document.getElementById(`ceklis_${idx}`);
+
+        if (localDatabase.ttdHari[tgl] && localDatabase.ttdHari[tgl][idx]) {
+            let img = new Image();
+            img.onload = function() { ctx.drawImage(img, 0, 0); };
+            img.src = localDatabase.ttdHari[tgl][idx];
+            ceklisIcon.style.display = "inline-block";
+        }
+
+        let menggambar = false;
+        function koordinat(e) {
+            let posisi = kanvas.getBoundingClientRect();
+            let x = e.touches ? e.touches[0].clientX : e.clientX;
+            let y = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: x - posisi.left, y: y - posisi.top };
+        }
+
+        function start(e) { menggambar = true; let p = koordinat(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); }
+        function draw(e) { if (!menggambar) return; let p = koordinat(e); ctx.lineTo(p.x, p.y); ctx.lineWidth = 2.5; ctx.strokeStyle = "#1e1b4b"; ctx.stroke(); e.preventDefault(); }
+        function stop() { 
+            if (menggambar) { 
+                menggambar = false; 
+                localDatabase.ttdHari[tgl][idx] = kanvas.toDataURL(); 
+                simpanKeMemori(); 
+                ceklisIcon.style.display = "inline-block";
+            } 
+        }
+
+        kanvas.addEventListener("mousedown", start); kanvas.addEventListener("mousemove", draw); window.addEventListener("mouseup", stop);
+        kanvas.addEventListener("touchstart", start, { passive: false }); kanvas.addEventListener("touchmove", draw, { passive: false }); kanvas.addEventListener("touchend", stop);
+    }
+
+    function resetTtd(idx) {
+        const tgl = document.getElementById('inputTanggal').value;
+        const kanvas = document.getElementById(`canvas_${idx}`);
+        kanvas.getContext("2d").clearRect(0, 0, kanvas.width, kanvas.height);
+        localDatabase.ttdHari[tgl][idx] = "";
+        simpanKeMemori();
+        document.getElementById(`ceklis_${idx}`).style.display = "none";
+    }
+
+    function simpanNama(idx, val) { localDatabase.namaSiswa[idx] = val; simpanKeMemori(); }
+    
+    function simpanAbsen(idx, stat) { 
+        const tgl = document.getElementById('inputTanggal').value; 
+        localDatabase.absensiHari[tgl][idx] = stat; 
+        simpanKeMemori(); 
+        ubahTeksLabelStatus(idx, stat);
+    }
+    
+    function simpanKeMemori() { localStorage.setItem('dbAbsensiOsisSmartphone', JSON.stringify(localDatabase)); }
+
+    function prosesUnduhExcel() {
+        let workbook = XLSX.utils.book_new();
+        let dataRekap = [["LAPORAN AKUMULASI ABSENSI OSIS SEMESTERAN"], [], ["No", "Nama Lengkap", "Hadir", "Sakit", "Izin", "Alpa"]];
+        for (let i = 0; i < JUMLAH_BARIS; i++) {
+            let hitung = { H: 0, S: 0, I: 0, A: 0 };
+            Object.values(localDatabase.absensiHari).forEach(hari => { if (hitung[hari[i]] !== undefined) hari[i] === "H" ? hitung.H++ : hari[i] === "S" ? hitung.S++ : hari[i] === "I" ? hitung.I++ : hitung.A++; });
+            dataRekap.push([i + 1, localDatabase.namaSiswa[i], `${hitung.H} Hari`, `${hitung.S} Hari`, `${hitung.I} Hari`, `${hitung.A} Hari`]);
+        }
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(dataRekap), "Rekap Total Semester");
+
+        let urutanTanggal = Object.keys(localDatabase.absensiHari).sort();
+        urutanTanggal.forEach(tgl => {
+            let dataHari = [[`DETAIL ABSENSI OSIS TANGGAL: ${tgl}`], [], ["No", "Nama Lengkap", "Status Absen", "Verifikasi TTD"]];
+            for (let i = 0; i < JUMLAH_BARIS; i++) {
+                let st = localDatabase.absensiHari[tgl][i];
+                let teksStatus = st==="H"?"HADIR":st==="S"?"SAKIT":st==="I"?"IZIN":"ALPA";
+                let teksTtd = localDatabase.ttdHari[tgl][i] ? "Terverifikasi" : "-";
+                dataHari.push([i + 1, localDatabase.namaSiswa[i], teksStatus, teksTtd]);
+            }
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(dataHari), tgl);
+        });
+        XLSX.writeFile(workbook, "Laporan_Absensi_OSIS_Mobile.xlsx");
+    }
+
+    sinkronisasiTampilan();
+</script>
+</body>
+</html>

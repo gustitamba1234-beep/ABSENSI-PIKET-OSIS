@@ -1,0 +1,17 @@
+{
+  "name": "Aplikasi Absensi OSIS",
+  "short_name": "AbsensiOSIS",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#1e1b4b",
+  "theme_color": "#1e1b4b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/5455/5455681.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
